@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
   }
   
   struct sockaddr_in client_addr;
-  int client_addr_len = sizeof(client_addr);
+  socklen_t client_addr_len = sizeof(client_addr);
   std::cout << "Waiting for a client to connect...\n";
 
   // You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -52,10 +52,31 @@ int main(int argc, char **argv) {
 
   // Uncomment the code below to pass the first stage
   // 
-  accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
+  int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, &client_addr_len);
+  if (client_fd < 0){
+    std::cerr << "accept failed\n";
+    return 1;
+  }
   std::cout << "Client connected\n";
+
+  char buffer[1024];
+  ssize_t bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
+  if (bytes_received > 0) {
+    std::string message(buffer, bytes_received);
+    std::cout<< message << std::endl;
+
+    if (message.find("PING") != std::string::npos){
+      const char* response = "+PONG\r\n";
+      send(client_fd, response, strlen(response), 0);
+    }
+  }
+  else {
+    std::cerr << "Failed\n";
+  }
+
   
   close(server_fd);
+  close(client_fd);
 
   return 0;
 }
