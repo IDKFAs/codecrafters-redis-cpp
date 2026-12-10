@@ -60,18 +60,24 @@ int main(int argc, char **argv) {
   std::cout << "Client connected\n";
 
   char buffer[1024];
-  ssize_t bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
-  if (bytes_received > 0) {
-    std::string message(buffer, bytes_received);
-    std::cout<< message << std::endl;
+  while(true){
+    ssize_t bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
+    if (bytes_received > 0) {
+      std::string message(buffer, bytes_received);
+      std::cout<< message << std::endl;
 
-    if (message.find("PING") != std::string::npos){
-      const char* response = "+PONG\r\n";
-      send(client_fd, response, strlen(response), 0);
+      if (message.find("PING") != std::string::npos){
+        const char* response = "+PONG\r\n";
+        send(client_fd, response, strlen(response), 0);
+      }
     }
-  }
-  else {
-    std::cerr << "Failed\n";
+    else if(bytes_received == 0){
+      break;
+    }
+    else {
+      std::cerr << "Failed\n";
+      break;
+    }
   }
 
   
