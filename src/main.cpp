@@ -7,6 +7,32 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <netdb.h>
+#include <thread>
+
+void handle_client(int client_fd){
+  char buffer[1024];
+  while(true){
+    ssize_t bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
+    if (bytes_received > 0) {
+      std::string message(buffer, bytes_received);
+      std::cout<< message << std::endl;
+
+      if (message.find("PING") != std::string::npos){
+        const char* response = "+PONG\r\n";
+        send(client_fd, response, strlen(response), 0);
+      }
+    }
+    else if(bytes_received == 0){
+      break;
+    }
+    else {
+      std::cerr << "Failed\n";
+      break;
+    }
+  }
+
+  close(client_fd);
+}
 
 int main(int argc, char **argv) {
   // Flush after every std::cout / std::cerr
@@ -51,38 +77,19 @@ int main(int argc, char **argv) {
   std::cout << "Logs from your program will appear here!\n";
 
   // Uncomment the code below to pass the first stage
-  // 
+  //
+while(true){
   int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, &client_addr_len);
   if (client_fd < 0){
     std::cerr << "accept failed\n";
-    return 1;
+    continue;
   }
   std::cout << "Client connected\n";
+  std::thread t(handle_client, client_fd);
+  t.detach();
+}
 
-  char buffer[1024];
-  while(true){
-    ssize_t bytes_received = recv(client_fd, buffer, sizeof(buffer), 0);
-    if (bytes_received > 0) {
-      std::string message(buffer, bytes_received);
-      std::cout<< message << std::endl;
-
-      if (message.find("PING") != std::string::npos){
-        const char* response = "+PONG\r\n";
-        send(client_fd, response, strlen(response), 0);
-      }
-    }
-    else if(bytes_received == 0){
-      break;
-    }
-    else {
-      std::cerr << "Failed\n";
-      break;
-    }
-  }
-
-  
   close(server_fd);
-  close(client_fd);
 
   return 0;
 }
